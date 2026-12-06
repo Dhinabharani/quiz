@@ -2,11 +2,28 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import './App.css';
 import questions from './Quiz-Data/questions.js';
 
+/*
+  Optional but recommended: add this to your index.html <head> for the intended fonts.
+  The UI falls back to system fonts if you skip it.
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+*/
+
 const DEFAULT_TIME = 30;
 const AUTO_ADVANCE_MS = 2200;
 const getTime = (q) => q?.timer || DEFAULT_TIME;
-
 const formatTime = (sec) => `00:${String(Math.max(sec, 0)).padStart(2, '0')}`;
+
+const SANS = "'IBM Plex Sans', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif";
+const MONO = "'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace";
+
+const focusRing =
+  'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3340d9] focus-visible:ring-offset-2 focus-visible:ring-offset-[#f4f5f7]';
+
+const btnPrimary = `inline-flex cursor-pointer items-center justify-center rounded-lg bg-[#3340d9] px-5 py-2.5 text-sm font-medium text-white shadow-sm transition-colors hover:bg-[#2a35b8] active:bg-[#232d9e] disabled:cursor-not-allowed disabled:bg-[#d9dce3] disabled:text-[#8a93a3] disabled:shadow-none ${focusRing}`;
+const btnSecondary = `inline-flex cursor-pointer items-center justify-center rounded-lg border border-[#d5d9e0] bg-white px-4 py-2 text-sm font-medium text-[#2a3040] transition-colors hover:bg-[#eef0f4] disabled:cursor-not-allowed disabled:opacity-50 ${focusRing}`;
 
 function InlineText({ text }) {
   if (!text || !text.includes('`')) return text;
@@ -14,7 +31,8 @@ function InlineText({ text }) {
     part.startsWith('`') && part.endsWith('`') ? (
       <code
         key={i}
-        className="mx-0.5 rounded border border-zinc-700/80 bg-zinc-800/80 px-1.5 py-0.5 font-mono text-[0.85em] text-zinc-100"
+        style={{ fontFamily: MONO }}
+        className="mx-0.5 rounded bg-[#e8eaf6] px-1.5 py-0.5 text-[0.85em] text-[#2a35b8]"
       >
         {part.slice(1, -1)}
       </code>
@@ -29,32 +47,26 @@ function CodeBlock({ code, lang, compact = false }) {
   const lines = code.replace(/\n$/, '').split('\n');
 
   return (
-    <div
-      className={`overflow-hidden rounded-lg border border-zinc-800 bg-[#09090b] ${
-        compact ? 'mt-3' : 'mt-4'
-      }`}
-    >
+    <div className={`overflow-hidden rounded-lg bg-[#161a24] ${compact ? 'mt-3' : 'mt-5'}`}>
       {!compact && (
-        <div className="flex items-center justify-between border-b border-zinc-800/90 bg-zinc-900/60 px-3.5 py-1.5">
-          <span className="font-mono text-[11px] text-zinc-400">
-            {lang ? lang.toLowerCase() : 'snippet'}
-          </span>
-          <span className="font-mono text-[11px] text-zinc-600">
+        <div className="flex items-center justify-between border-b border-white/10 px-4 py-2 text-xs text-[#98a2b8]">
+          <span>{lang ? lang.toLowerCase() : 'snippet'}</span>
+          <span>
             {lines.length} {lines.length === 1 ? 'line' : 'lines'}
           </span>
         </div>
       )}
-
       <pre
-        className={`overflow-x-auto font-mono text-zinc-200 ${
-          compact ? 'px-3 py-2.5 text-xs leading-5' : 'px-3.5 py-3 text-[13px] leading-6'
+        style={{ fontFamily: MONO }}
+        className={`overflow-x-auto text-[#dfe3ee] ${
+          compact ? 'px-3 py-2.5 text-xs leading-5' : 'px-4 py-3.5 text-[13px] leading-6'
         }`}
       >
         <code className="table w-full">
           {lines.map((line, i) => (
             <div key={i} className="table-row">
               {!compact && (
-                <span className="table-cell w-7 select-none pr-3 text-right text-zinc-600">
+                <span className="table-cell w-8 select-none pr-4 text-right text-[#5d667c]">
                   {i + 1}
                 </span>
               )}
@@ -63,6 +75,49 @@ function CodeBlock({ code, lang, compact = false }) {
           ))}
         </code>
       </pre>
+    </div>
+  );
+}
+
+function TimerRing({ value, total, tone }) {
+  const r = 15;
+  const c = 2 * Math.PI * r;
+  const pct = total > 0 ? Math.max(value, 0) / total : 0;
+  const stroke = { critical: '#c23b3b', warning: '#c98a1a', normal: '#3340d9' }[tone];
+  return (
+    <div role="timer" aria-label={`${value} seconds left`} className="flex items-center gap-2">
+      <svg width="36" height="36" viewBox="0 0 36 36" className="-rotate-90">
+        <circle cx="18" cy="18" r={r} fill="none" stroke="#e3e6ec" strokeWidth="3" />
+        <circle
+          cx="18"
+          cy="18"
+          r={r}
+          fill="none"
+          stroke={stroke}
+          strokeWidth="3"
+          strokeLinecap="round"
+          strokeDasharray={c}
+          strokeDashoffset={c * (1 - pct)}
+          style={{ transition: 'stroke-dashoffset 1s linear, stroke 0.3s' }}
+        />
+      </svg>
+      <span
+        style={{ fontFamily: MONO, color: tone === 'normal' ? '#2a3040' : stroke }}
+        className="w-[3.2rem] text-sm font-medium tabular-nums"
+      >
+        {formatTime(value)}
+      </span>
+    </div>
+  );
+}
+
+function Shell({ children }) {
+  return (
+    <div
+      style={{ fontFamily: SANS }}
+      className="min-h-screen bg-[#f4f5f7] text-[#161a23] antialiased"
+    >
+      {children}
     </div>
   );
 }
@@ -130,23 +185,22 @@ function App() {
     setIsPaused(false);
   }, [currentIdx, total]);
 
-  const startQuiz = () => {
+  const resetState = () => {
     setAnswers([]);
     setCurrentIdx(0);
     setTimer(getTime(questions[0]));
     setIsPaused(false);
     setFinished(false);
     setReviewFilter('all');
+  };
+
+  const startQuiz = () => {
+    resetState();
     setStarted(true);
   };
 
   const goHome = () => {
-    setAnswers([]);
-    setCurrentIdx(0);
-    setTimer(getTime(questions[0]));
-    setIsPaused(false);
-    setFinished(false);
-    setReviewFilter('all');
+    resetState();
     setStarted(false);
   };
 
@@ -197,79 +251,91 @@ function App() {
 
   if (!total) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-[#0c0c0e] px-4 text-zinc-100 antialiased">
-        <div className="w-full max-w-md rounded-xl border border-zinc-800 bg-[#121215] p-6">
-          <p className="font-mono text-sm font-semibold text-zinc-100">No questions loaded</p>
-          <p className="mt-1 text-sm text-zinc-400">
-            Add entries to <code className="font-mono text-zinc-300">src/Quiz-Data/questions.js</code>.
-          </p>
+      <Shell>
+        <div className="flex min-h-screen items-center justify-center px-4">
+          <div className="w-full max-w-md rounded-xl border border-[#e2e5ea] bg-white p-6">
+            <p className="font-semibold">No questions loaded</p>
+            <p className="mt-1 text-sm text-[#5d6675]">
+              Add entries to{' '}
+              <code style={{ fontFamily: MONO }} className="rounded bg-[#eef0f4] px-1.5 py-0.5 text-xs">
+                src/Quiz-Data/questions.js
+              </code>
+              .
+            </p>
+          </div>
         </div>
-      </div>
+      </Shell>
     );
   }
 
   /* ---------------------------- START SCREEN ---------------------------- */
   if (!started) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-[#0c0c0e] px-4 py-10 text-zinc-100 antialiased">
-        <div className="w-full max-w-xl rounded-xl border border-zinc-800 bg-[#121215]">
-          <div className="border-b border-zinc-800 px-6 py-5 sm:px-7">
-            <p className="font-mono text-xs text-zinc-500">technical-quiz / v1</p>
-            <h1 className="mt-2 text-2xl font-semibold tracking-tight text-zinc-50 sm:text-3xl">
-              Frontend &amp; DSA Quiz
-            </h1>
-            <p className="mt-2 text-sm leading-relaxed text-zinc-400">
-              {total} timed multiple-choice questions. Answers lock on selection, and timed-out questions move on automatically.
-            </p>
-          </div>
+      <Shell>
+        <main className="mx-auto flex min-h-screen w-full max-w-5xl items-center px-5 py-10 sm:px-8">
+          <div className="grid w-full gap-10 lg:grid-cols-[1.1fr_0.9fr] lg:items-center lg:gap-16">
+            <div>
+              <h1 className="text-[2rem] font-semibold leading-[1.15] tracking-tight sm:text-5xl">
+                Frontend and DSA quiz
+              </h1>
+              <p className="mt-4 max-w-md text-base leading-7 text-[#5d6675]">
+                Read the question, pick an answer before the clock runs out, and review every
+                response at the end. Answers lock as soon as you choose one.
+              </p>
 
-          <div className="divide-y divide-zinc-800/80 px-6 sm:px-7">
-            <dl className="grid grid-cols-3 gap-4 py-4">
-              <div>
-                <dt className="text-xs text-zinc-500">Questions</dt>
-                <dd className="mt-0.5 font-mono text-base font-semibold text-zinc-100">{total}</dd>
+              <div className="mt-8 flex flex-col items-start gap-3 sm:flex-row sm:items-center sm:gap-5">
+                <button type="button" onClick={startQuiz} className={`${btnPrimary} px-7 py-3 text-base`}>
+                  Start quiz
+                </button>
+                <span className="text-sm text-[#7a8394]">
+                  Press{' '}
+                  <kbd
+                    style={{ fontFamily: MONO }}
+                    className="rounded border border-[#d5d9e0] bg-white px-1.5 py-0.5 text-xs text-[#2a3040]"
+                  >
+                    Enter
+                  </kbd>{' '}
+                  to move on after answering
+                </span>
               </div>
-              <div>
-                <dt className="text-xs text-zinc-500">Time / Q</dt>
-                <dd className="mt-0.5 font-mono text-base font-semibold text-zinc-100">{timerSummary}</dd>
-              </div>
-              <div>
-                <dt className="text-xs text-zinc-500">Controls</dt>
-                <dd className="mt-0.5 font-mono text-base font-semibold text-zinc-100">1–4 / A–D</dd>
-              </div>
-            </dl>
+            </div>
 
-            {categories.length > 0 && (
-              <div className="py-4">
-                <p className="text-xs text-zinc-500">Topics</p>
-                <div className="mt-2 flex flex-wrap gap-1.5">
+            <div className="rounded-2xl border border-[#e2e5ea] bg-white p-6 sm:p-7">
+              <dl className="grid grid-cols-3 gap-4 border-b border-[#eceef2] pb-5">
+                <div>
+                  <dd className="text-2xl font-semibold tabular-nums">{total}</dd>
+                  <dt className="mt-0.5 text-sm text-[#7a8394]">Questions</dt>
+                </div>
+                <div>
+                  <dd className="text-2xl font-semibold tabular-nums">{timerSummary}</dd>
+                  <dt className="mt-0.5 text-sm text-[#7a8394]">Per question</dt>
+                </div>
+                <div>
+                  <dd className="text-2xl font-semibold">{categories.length || 1}</dd>
+                  <dt className="mt-0.5 text-sm text-[#7a8394]">Topics</dt>
+                </div>
+              </dl>
+
+              {categories.length > 0 && (
+                <div className="mt-5 flex flex-wrap gap-2">
                   {categories.map((cat) => (
                     <span
                       key={cat}
-                      className="rounded-md border border-zinc-800 bg-zinc-900 px-2.5 py-1 font-mono text-xs text-zinc-300"
+                      className="rounded-full bg-[#eef0f4] px-3 py-1 text-sm text-[#2a3040]"
                     >
                       {cat}
                     </span>
                   ))}
                 </div>
-              </div>
-            )}
-          </div>
+              )}
 
-          <div className="flex flex-col gap-3 border-t border-zinc-800 bg-zinc-900/40 px-6 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-7">
-            <span className="text-xs text-zinc-500">
-              Press <kbd className="rounded border border-zinc-700 bg-zinc-800 px-1.5 py-0.5 font-mono text-[11px] text-zinc-300">Enter</kbd> after answering to advance
-            </span>
-            <button
-              type="button"
-              onClick={startQuiz}
-              className="cursor-pointer rounded-lg bg-zinc-100 px-5 py-2.5 text-sm font-semibold text-zinc-950 transition hover:bg-white active:bg-zinc-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-400"
-            >
-              Start Quiz
-            </button>
+              <p className="mt-5 text-sm leading-6 text-[#7a8394]">
+                Answer with the mouse, or press 1–4 / A–D on your keyboard.
+              </p>
+            </div>
           </div>
-        </div>
-      </div>
+        </main>
+      </Shell>
     );
   }
 
@@ -279,10 +345,6 @@ function App() {
     const skipped = answers.filter((a) => a && a.selected === null).length;
     const wrong = total - score - skipped;
 
-    const correctPct = (score / total) * 100;
-    const wrongPct = (wrong / total) * 100;
-    const skippedPct = (skipped / total) * 100;
-
     const reviewItems = questions
       .map((q, i) => {
         const selected = answers[i] ? answers[i].selected : null;
@@ -291,82 +353,76 @@ function App() {
       })
       .filter((item) => reviewFilter === 'all' || item.status === reviewFilter);
 
-    return (
-      <div className="min-h-screen bg-[#0c0c0e] px-4 py-8 text-zinc-100 antialiased sm:py-12">
-        <div className="mx-auto w-full max-w-3xl space-y-6">
-          {/* Summary */}
-          <section className="rounded-xl border border-zinc-800 bg-[#121215] p-6">
-            <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
-              <div>
-                <p className="font-mono text-xs text-zinc-500">RESULT SUMMARY</p>
-                <div className="mt-1 flex items-baseline gap-3">
-                  <span className="font-mono text-4xl font-bold tracking-tight text-zinc-50">
-                    {score}/{total}
-                  </span>
-                  <span className="font-mono text-lg text-zinc-400">{percent}%</span>
-                </div>
-              </div>
+    const verdict =
+      percent >= 80 ? 'Strong result.' : percent >= 50 ? 'Solid start.' : 'Worth another pass.';
 
+    const stats = [
+      { label: 'Correct', value: score, bar: 'bg-[#1a7f4b]' },
+      { label: 'Wrong', value: wrong, bar: 'bg-[#c23b3b]' },
+      { label: 'Timed out', value: skipped, bar: 'bg-[#c98a1a]' },
+    ];
+
+    const statusStyle = {
+      correct: { label: 'Correct', pill: 'bg-[#e4f4ec] text-[#14683d]', edge: 'border-l-[#1a7f4b]' },
+      wrong: { label: 'Wrong', pill: 'bg-[#fbe8e8] text-[#a42f2f]', edge: 'border-l-[#c23b3b]' },
+      skipped: { label: 'Timed out', pill: 'bg-[#fbf0dc] text-[#8a5d0d]', edge: 'border-l-[#c98a1a]' },
+    };
+
+    return (
+      <Shell>
+        <main className="mx-auto w-full max-w-3xl px-4 py-8 sm:px-6 sm:py-14">
+          <section className="rounded-2xl border border-[#e2e5ea] bg-white p-6 sm:p-8">
+            <div className="flex flex-col gap-6 sm:flex-row sm:items-start sm:justify-between">
+              <div>
+                <p className="text-sm text-[#7a8394]">{verdict}</p>
+                <p className="mt-1 flex items-baseline gap-3">
+                  <span className="text-5xl font-semibold tabular-nums tracking-tight">
+                    {score}
+                    <span className="text-[#a3abb9]">/{total}</span>
+                  </span>
+                  <span className="text-lg text-[#5d6675]">{percent}%</span>
+                </p>
+              </div>
               <div className="flex gap-2.5">
-                <button
-                  type="button"
-                  onClick={goHome}
-                  className="cursor-pointer rounded-lg border border-zinc-700 bg-zinc-900 px-4 py-2 text-sm font-medium text-zinc-200 transition hover:border-zinc-600 hover:bg-zinc-800"
-                >
+                <button type="button" onClick={goHome} className={btnSecondary}>
                   Home
                 </button>
-                <button
-                  type="button"
-                  onClick={startQuiz}
-                  className="cursor-pointer rounded-lg bg-zinc-100 px-4 py-2 text-sm font-semibold text-zinc-950 transition hover:bg-white"
-                >
-                  Retry Quiz
+                <button type="button" onClick={startQuiz} className={btnPrimary}>
+                  Retry quiz
                 </button>
               </div>
             </div>
 
-            {/* Proportional bar */}
-            <div className="mt-5 flex h-2 overflow-hidden rounded-full bg-zinc-800">
-              {correctPct > 0 && <div className="bg-emerald-500" style={{ width: `${correctPct}%` }} />}
-              {wrongPct > 0 && <div className="bg-red-500" style={{ width: `${wrongPct}%` }} />}
-              {skippedPct > 0 && <div className="bg-amber-500" style={{ width: `${skippedPct}%` }} />}
-            </div>
-
-            <div className="mt-3 flex flex-wrap gap-x-5 gap-y-1 font-mono text-xs text-zinc-400">
-              <span className="flex items-center gap-1.5">
-                <span className="h-2 w-2 rounded-full bg-emerald-500" />
-                {score} correct
-              </span>
-              <span className="flex items-center gap-1.5">
-                <span className="h-2 w-2 rounded-full bg-red-500" />
-                {wrong} wrong
-              </span>
-              <span className="flex items-center gap-1.5">
-                <span className="h-2 w-2 rounded-full bg-amber-500" />
-                {skipped} timed out
-              </span>
+            <div className="mt-7 grid grid-cols-3 gap-3 sm:gap-4">
+              {stats.map((s) => (
+                <div key={s.label}>
+                  <div className={`h-1 rounded-full ${s.bar}`} />
+                  <p className="mt-2.5 text-xl font-semibold tabular-nums">{s.value}</p>
+                  <p className="text-sm text-[#7a8394]">{s.label}</p>
+                </div>
+              ))}
             </div>
           </section>
 
-          {/* Breakdown */}
-          <section className="overflow-hidden rounded-xl border border-zinc-800 bg-[#121215]">
-            <div className="flex flex-col gap-3 border-b border-zinc-800 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
-              <h2 className="text-sm font-semibold text-zinc-100">Review</h2>
-              <div className="flex flex-wrap gap-1.5">
+          <section className="mt-6">
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+              <h2 className="text-lg font-semibold">Review answers</h2>
+              <div className="-mx-1 flex gap-1 overflow-x-auto px-1 pb-1">
                 {[
-                  ['all', `All (${total})`],
-                  ['correct', `Correct (${score})`],
-                  ['wrong', `Wrong (${wrong})`],
-                  ['skipped', `Timed out (${skipped})`],
+                  ['all', `All ${total}`],
+                  ['correct', `Correct ${score}`],
+                  ['wrong', `Wrong ${wrong}`],
+                  ['skipped', `Timed out ${skipped}`],
                 ].map(([key, label]) => (
                   <button
                     type="button"
                     key={key}
                     onClick={() => setReviewFilter(key)}
-                    className={`cursor-pointer rounded-md px-2.5 py-1 font-mono text-xs transition ${
+                    aria-pressed={reviewFilter === key}
+                    className={`shrink-0 cursor-pointer rounded-full px-3.5 py-1.5 text-sm transition-colors ${focusRing} ${
                       reviewFilter === key
-                        ? 'bg-zinc-100 font-semibold text-zinc-950'
-                        : 'border border-zinc-800 bg-zinc-900 text-zinc-400 hover:text-zinc-200'
+                        ? 'bg-[#161a23] font-medium text-white'
+                        : 'text-[#5d6675] hover:bg-[#e6e8ee]'
                     }`}
                   >
                     {label}
@@ -376,298 +432,270 @@ function App() {
             </div>
 
             {reviewItems.length === 0 ? (
-              <p className="px-5 py-10 text-center text-sm text-zinc-500">
-                No questions match this filter.
+              <p className="mt-4 rounded-xl border border-dashed border-[#d5d9e0] px-5 py-10 text-center text-sm text-[#7a8394]">
+                No questions match this filter. Try another one.
               </p>
             ) : (
-              <ul className="divide-y divide-zinc-800/80">
+              <ul className="mt-4 space-y-3">
                 {reviewItems.map(({ q, i, selected, status }) => {
-                  const statusBadge = {
-                    correct: 'border-emerald-500/30 bg-emerald-500/10 text-emerald-400',
-                    wrong: 'border-red-500/30 bg-red-500/10 text-red-400',
-                    skipped: 'border-amber-500/30 bg-amber-500/10 text-amber-400',
-                  }[status];
-
-                  const statusLabel = {
-                    correct: 'PASS',
-                    wrong: 'FAIL',
-                    skipped: 'TIMEOUT',
-                  }[status];
-
+                  const st = statusStyle[status];
                   return (
-                    <li key={q.id ?? i} className="px-5 py-4">
+                    <li
+                      key={q.id ?? i}
+                      className={`rounded-xl border border-l-4 border-[#e2e5ea] bg-white p-4 sm:p-5 ${st.edge}`}
+                    >
                       <div className="flex items-start justify-between gap-3">
-                        <p className="text-sm font-medium leading-snug text-zinc-100">
-                          <span className="mr-2 font-mono text-xs text-zinc-500">
-                            #{String(i + 1).padStart(2, '0')}
-                          </span>
+                        <p className="text-[15px] font-medium leading-6">
+                          <span className="mr-2 text-[#a3abb9]">{i + 1}.</span>
                           <InlineText text={q.question} />
                         </p>
                         <span
-                          className={`shrink-0 rounded border px-2 py-0.5 font-mono text-[10px] font-semibold ${statusBadge}`}
+                          className={`shrink-0 rounded-full px-2.5 py-0.5 text-xs font-medium ${st.pill}`}
                         >
-                          {statusLabel}
+                          {st.label}
                         </span>
                       </div>
 
                       <CodeBlock code={q.code} lang={q.category} compact />
 
-                      <div className="mt-3 flex flex-wrap gap-x-5 gap-y-1 font-mono text-xs text-zinc-400">
-                        {status === 'correct' ? (
-                          <span>
-                            answer: <span className="text-emerald-400">{q.answer}</span>
-                          </span>
-                        ) : (
-                          <>
-                            <span>
-                              yours:{' '}
-                              <span className={selected === null ? 'text-amber-400' : 'text-red-400'}>
-                                {selected === null ? 'none' : selected}
-                              </span>
-                            </span>
-                            <span>
-                              expected: <span className="text-emerald-400">{q.answer}</span>
-                            </span>
-                          </>
+                      <dl className="mt-3 space-y-1 text-sm">
+                        {status !== 'correct' && (
+                          <div className="flex gap-2">
+                            <dt className="w-24 shrink-0 text-[#7a8394]">Your answer</dt>
+                            <dd
+                              style={{ fontFamily: MONO }}
+                              className={`min-w-0 break-words text-[13px] ${
+                                selected === null ? 'text-[#8a5d0d]' : 'text-[#a42f2f]'
+                              }`}
+                            >
+                              {selected === null ? 'No answer' : selected}
+                            </dd>
+                          </div>
                         )}
-                      </div>
+                        <div className="flex gap-2">
+                          <dt className="w-24 shrink-0 text-[#7a8394]">Correct</dt>
+                          <dd
+                            style={{ fontFamily: MONO }}
+                            className="min-w-0 break-words text-[13px] text-[#14683d]"
+                          >
+                            {q.answer}
+                          </dd>
+                        </div>
+                      </dl>
                     </li>
                   );
                 })}
               </ul>
             )}
           </section>
-        </div>
-      </div>
+        </main>
+      </Shell>
     );
   }
 
   /* ------------------------------- QUIZ -------------------------------- */
-  const timerPercent = totalTime > 0 ? (timer / totalTime) * 100 : 0;
   const isCritical = timer <= 5;
   const isWarning = timer > 5 && timer <= 10;
+  const timerTone = isCritical ? 'critical' : isWarning ? 'warning' : 'normal';
   const isCorrectAnswer = isAnswered && answer.selected === currentQuestion.answer;
-
-  const timerBarColor = isCritical
-    ? 'bg-red-500'
-    : isWarning
-      ? 'bg-amber-400'
-      : 'bg-zinc-200';
-
-  const timerTextColor = isCritical
-    ? 'border-red-500/40 bg-red-500/10 text-red-400'
-    : isWarning
-      ? 'border-amber-500/40 bg-amber-500/10 text-amber-300'
-      : 'border-zinc-800 bg-zinc-900 text-zinc-200';
+  const hasCode = Boolean(currentQuestion.code && currentQuestion.code.trim());
 
   return (
-    <div className="flex min-h-screen flex-col bg-[#0c0c0e] text-zinc-100 antialiased">
-      {/* Top Bar */}
-      <header className="border-b border-zinc-800/90 bg-[#101013]">
-        <div className="mx-auto flex max-w-3xl items-center justify-between gap-3 px-4 py-3">
-          <div className="flex items-center gap-3">
-            <button
-              type="button"
-              onClick={goHome}
-              className="cursor-pointer rounded-md border border-zinc-800 bg-zinc-900 px-2.5 py-1.5 text-xs font-medium text-zinc-300 transition hover:border-zinc-700 hover:text-zinc-100"
-            >
-              ← Exit
-            </button>
-            <span className="font-mono text-xs text-zinc-400">
-              <strong className="text-zinc-100">{currentIdx + 1}</strong> / {total}
-            </span>
-            {currentQuestion.category && (
-              <span className="hidden rounded border border-zinc-800 bg-zinc-900 px-2 py-0.5 font-mono text-[11px] text-zinc-400 sm:inline-block">
-                {currentQuestion.category}
+    <Shell>
+      <div className="flex min-h-screen flex-col">
+        {/* Top bar */}
+        <header className="sticky top-0 z-30 border-b border-[#e2e5ea] bg-white/90 backdrop-blur">
+          <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-2.5 sm:px-6">
+            <div className="flex min-w-0 items-center gap-3">
+              <button type="button" onClick={goHome} className={`${btnSecondary} px-3 py-1.5`}>
+                Exit
+              </button>
+              <div className="min-w-0 leading-tight">
+                <p className="text-sm font-medium tabular-nums">
+                  Question {currentIdx + 1} <span className="text-[#a3abb9]">of {total}</span>
+                </p>
+                {currentQuestion.category && (
+                  <p className="truncate text-xs text-[#7a8394]">{currentQuestion.category}</p>
+                )}
+              </div>
+            </div>
+
+            <div className="flex items-center gap-3 sm:gap-5">
+              <span className="hidden text-sm text-[#5d6675] sm:inline">
+                Score <strong className="font-semibold text-[#161a23] tabular-nums">{score}</strong>
               </span>
-            )}
-          </div>
-
-          <div className="flex items-center gap-2.5">
-            <span className="font-mono text-xs text-zinc-400">
-              score <strong className="text-zinc-100">{score}</strong>
-            </span>
-
-            <span
-              role="timer"
-              className={`rounded-md border px-2.5 py-1 font-mono text-xs font-semibold tabular-nums ${timerTextColor}`}
-            >
-              {formatTime(timer)}
-            </span>
-
-            <button
-              type="button"
-              onClick={() => setIsPaused((p) => !p)}
-              disabled={isAnswered}
-              className="cursor-pointer rounded-md border border-zinc-800 bg-zinc-900 px-2.5 py-1 text-xs font-medium text-zinc-300 transition hover:border-zinc-700 hover:text-zinc-100 disabled:cursor-not-allowed disabled:opacity-40"
-            >
-              {isPaused ? 'Resume' : 'Pause'}
-            </button>
-          </div>
-        </div>
-      </header>
-
-      {/* Main Content */}
-      <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col justify-center px-4 py-6 sm:py-10">
-        <div className="relative overflow-hidden rounded-xl border border-zinc-800 bg-[#121215]">
-          {/* Timer progress hairline */}
-          <div className="h-0.5 w-full bg-zinc-800">
-            <div
-              className={`h-full transition-[width] duration-1000 linear ${timerBarColor}`}
-              style={{ width: `${timerPercent}%` }}
-            />
-          </div>
-
-          {/* Pause Overlay */}
-          {isPaused && !isAnswered && (
-            <div className="absolute inset-0 z-20 flex flex-col items-center justify-center bg-[#0c0c0e]/95 p-6 text-center">
-              <p className="font-mono text-xs text-zinc-500">PAUSED</p>
-              <p className="mt-1 text-base font-medium text-zinc-200">
-                Timer stopped at <span className="font-mono">{formatTime(timer)}</span>
-              </p>
+              <TimerRing value={timer} total={totalTime} tone={timerTone} />
               <button
                 type="button"
-                onClick={() => setIsPaused(false)}
-                className="mt-5 cursor-pointer rounded-lg bg-zinc-100 px-5 py-2 text-sm font-semibold text-zinc-950 transition hover:bg-white"
+                onClick={() => setIsPaused((p) => !p)}
+                disabled={isAnswered}
+                className={`${btnSecondary} px-3 py-1.5`}
               >
-                Resume
+                {isPaused ? 'Resume' : 'Pause'}
               </button>
             </div>
-          )}
+          </div>
 
-          {/* Question Body */}
-          <div className="p-5 sm:p-7">
-            <div className="flex items-center justify-between gap-2 sm:hidden">
-              {currentQuestion.category && (
-                <span className="mb-2 inline-block rounded border border-zinc-800 bg-zinc-900 px-2 py-0.5 font-mono text-[11px] text-zinc-400">
-                  {currentQuestion.category}
-                </span>
-              )}
-            </div>
+          {/* Progress segments */}
+          <div className="mx-auto flex max-w-6xl gap-1 px-4 pb-2 sm:px-6" aria-label="Quiz progress">
+            {questions.map((_, i) => {
+              const past = answers[i];
+              let bar = 'bg-[#e3e6ec]';
+              if (past !== undefined) {
+                bar =
+                  past.selected === questions[i].answer
+                    ? 'bg-[#1a7f4b]'
+                    : past.selected === null
+                      ? 'bg-[#c98a1a]'
+                      : 'bg-[#c23b3b]';
+              } else if (i === currentIdx) {
+                bar = 'bg-[#3340d9]';
+              }
+              return <span key={i} className={`h-1 flex-1 rounded-full transition-colors ${bar}`} />;
+            })}
+          </div>
+        </header>
 
-            <h1 className="text-base font-semibold leading-snug text-zinc-50 sm:text-xl">
-              <InlineText text={currentQuestion.question} />
-            </h1>
-
-            <CodeBlock code={currentQuestion.code} lang={currentQuestion.category} />
-
-            {currentQuestion.image && (
-              <div className="mt-4 flex justify-center overflow-hidden rounded-lg border border-zinc-800 bg-[#09090b] p-3">
-                <img
-                  src={currentQuestion.image}
-                  alt={`Question ${currentIdx + 1} visual`}
-                  className="max-h-64 w-auto object-contain"
-                />
+        {/* Content */}
+        <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6 sm:py-10">
+          <div
+            className={`relative grid gap-5 lg:gap-8 ${
+              hasCode || currentQuestion.image
+                ? 'lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]'
+                : 'mx-auto max-w-2xl'
+            }`}
+          >
+            {/* Pause overlay */}
+            {isPaused && !isAnswered && (
+              <div className="absolute inset-0 z-20 flex flex-col items-center justify-center rounded-2xl bg-[#f4f5f7]/95 p-6 text-center backdrop-blur-sm">
+                <p className="text-lg font-semibold">Quiz paused</p>
+                <p className="mt-1 text-sm text-[#5d6675]">
+                  The timer is stopped at{' '}
+                  <span style={{ fontFamily: MONO }}>{formatTime(timer)}</span>.
+                </p>
+                <button type="button" onClick={() => setIsPaused(false)} className={`${btnPrimary} mt-5`}>
+                  Resume
+                </button>
               </div>
             )}
 
-            {/* Options */}
-            <div
-              className="mt-6 space-y-2.5"
-              role="group"
-              aria-label="Answer options"
-            >
-              {currentQuestion.options.map((option, index) => {
-                const letter = String.fromCharCode(65 + index);
-                const isSelected = answer?.selected === option;
-                const isCorrect = option === currentQuestion.answer;
+            {/* Question pane */}
+            <section className="min-w-0 rounded-2xl border border-[#e2e5ea] bg-white p-5 sm:p-7">
+              <h1 className="text-lg font-semibold leading-snug sm:text-[1.4rem] sm:leading-8">
+                <InlineText text={currentQuestion.question} />
+              </h1>
 
-                let rowStyle =
-                  'border-zinc-800 bg-zinc-900/40 text-zinc-200 hover:border-zinc-600 hover:bg-zinc-800/60';
-                let keyStyle = 'border-zinc-700 bg-zinc-800 text-zinc-400';
+              <CodeBlock code={currentQuestion.code} lang={currentQuestion.category} />
 
-                if (isAnswered && isCorrect) {
-                  rowStyle = 'border-emerald-500/70 bg-emerald-500/10 text-zinc-50';
-                  keyStyle = 'border-emerald-500 bg-emerald-500 text-zinc-950';
-                } else if (isAnswered && isSelected) {
-                  rowStyle = 'border-red-500/70 bg-red-500/10 text-zinc-50';
-                  keyStyle = 'border-red-500 bg-red-500 text-white';
-                } else if (isAnswered) {
-                  rowStyle = 'border-zinc-800/60 bg-transparent text-zinc-500 opacity-50';
-                  keyStyle = 'border-zinc-800 bg-zinc-900 text-zinc-600';
-                }
-
-                return (
-                  <button
-                    type="button"
-                    key={index}
-                    disabled={isAnswered}
-                    onClick={() => record(option)}
-                    className={`flex w-full cursor-pointer items-center gap-3.5 rounded-lg border px-3.5 py-3 text-left transition disabled:cursor-default focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-400 ${rowStyle}`}
-                  >
-                    <span
-                      className={`flex h-6 w-6 shrink-0 items-center justify-center rounded border font-mono text-xs font-semibold ${keyStyle}`}
-                    >
-                      {letter}
-                    </span>
-                    <span className="flex-1 font-mono text-xs leading-snug sm:text-sm">
-                      {option}
-                    </span>
-                    {isAnswered && isCorrect && (
-                      <span className="font-mono text-xs font-semibold text-emerald-400">
-                        ✓
-                      </span>
-                    )}
-                    {isAnswered && isSelected && !isCorrect && (
-                      <span className="font-mono text-xs font-semibold text-red-400">
-                        ✕
-                      </span>
-                    )}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          {/* Footer Bar */}
-          <div className="flex flex-col gap-3 border-t border-zinc-800 bg-zinc-900/40 px-5 py-3.5 sm:flex-row sm:items-center sm:justify-between sm:px-7">
-            <div role="status" className="text-xs sm:text-sm">
-              {!isAnswered ? (
-                <span className="text-zinc-500">Pick an option or press 1–4 / A–D</span>
-              ) : timedOut ? (
-                <span className="text-amber-400">
-                  Time&apos;s up — answer: <strong className="font-mono text-zinc-100">{currentQuestion.answer}</strong>
-                </span>
-              ) : isCorrectAnswer ? (
-                <span className="text-emerald-400">Correct.</span>
-              ) : (
-                <span className="text-red-400">
-                  Incorrect — expected <strong className="font-mono text-zinc-100">{currentQuestion.answer}</strong>
-                </span>
+              {currentQuestion.image && (
+                <div className="mt-5 flex justify-center overflow-hidden rounded-lg border border-[#e2e5ea] bg-[#fafbfc] p-3">
+                  <img
+                    src={currentQuestion.image}
+                    alt={`Question ${currentIdx + 1} visual`}
+                    className="max-h-64 w-auto max-w-full object-contain"
+                  />
+                </div>
               )}
-            </div>
+            </section>
 
-            <button
-              type="button"
-              onClick={goNext}
-              disabled={!isAnswered}
-              className="cursor-pointer rounded-lg bg-zinc-100 px-4 py-2 text-sm font-semibold text-zinc-950 transition hover:bg-white disabled:cursor-not-allowed disabled:bg-zinc-800 disabled:text-zinc-500"
-            >
-              {isLast ? 'Finish →' : 'Next →'}
-            </button>
+            {/* Answer pane */}
+            <section className="min-w-0">
+              <div className="space-y-2.5" role="group" aria-label="Answer options">
+                {currentQuestion.options.map((option, index) => {
+                  const letter = String.fromCharCode(65 + index);
+                  const isSelected = answer?.selected === option;
+                  const isCorrect = option === currentQuestion.answer;
+
+                  let rowStyle =
+                    'border-[#dfe2e8] bg-white text-[#161a23] hover:border-[#3340d9]/50 hover:bg-[#f7f8fe]';
+                  let keyStyle = 'bg-[#eef0f4] text-[#5d6675]';
+
+                  if (isAnswered && isCorrect) {
+                    rowStyle = 'border-[#1a7f4b] bg-[#eaf6f0] text-[#161a23]';
+                    keyStyle = 'bg-[#1a7f4b] text-white';
+                  } else if (isAnswered && isSelected) {
+                    rowStyle = 'border-[#c23b3b] bg-[#fcefef] text-[#161a23]';
+                    keyStyle = 'bg-[#c23b3b] text-white';
+                  } else if (isAnswered) {
+                    rowStyle = 'border-[#e8eaee] bg-[#f8f9fa] text-[#9aa2b1]';
+                    keyStyle = 'bg-[#eef0f4] text-[#b4bbc8]';
+                  }
+
+                  return (
+                    <button
+                      type="button"
+                      key={index}
+                      disabled={isAnswered}
+                      onClick={() => record(option)}
+                      className={`flex w-full cursor-pointer items-start gap-3.5 rounded-xl border px-4 py-3.5 text-left transition-colors disabled:cursor-default ${focusRing} ${rowStyle}`}
+                    >
+                      <span
+                        style={{ fontFamily: MONO }}
+                        className={`mt-px flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-xs font-medium ${keyStyle}`}
+                      >
+                        {letter}
+                      </span>
+                      <span
+                        style={{ fontFamily: MONO }}
+                        className="min-w-0 flex-1 break-words text-[13px] leading-6 sm:text-sm"
+                      >
+                        {option}
+                      </span>
+                      {isAnswered && isCorrect && (
+                        <span aria-label="Correct answer" className="text-sm font-semibold text-[#1a7f4b]">
+                          ✓
+                        </span>
+                      )}
+                      {isAnswered && isSelected && !isCorrect && (
+                        <span aria-label="Your answer" className="text-sm font-semibold text-[#c23b3b]">
+                          ✕
+                        </span>
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+
+              {/* Feedback and next */}
+              <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                <div role="status" className="min-h-[1.5rem] text-sm">
+                  {!isAnswered ? (
+                    <span className="text-[#7a8394]">Choose an option, or press 1–4 / A–D.</span>
+                  ) : timedOut ? (
+                    <span className="text-[#8a5d0d]">
+                      Time is up. The answer is{' '}
+                      <strong style={{ fontFamily: MONO }} className="text-[13px] font-medium">
+                        {currentQuestion.answer}
+                      </strong>
+                      .
+                    </span>
+                  ) : isCorrectAnswer ? (
+                    <span className="font-medium text-[#14683d]">Correct.</span>
+                  ) : (
+                    <span className="text-[#a42f2f]">
+                      Not quite. The answer is{' '}
+                      <strong style={{ fontFamily: MONO }} className="text-[13px] font-medium">
+                        {currentQuestion.answer}
+                      </strong>
+                      .
+                    </span>
+                  )}
+                </div>
+
+                <button
+                  type="button"
+                  onClick={goNext}
+                  disabled={!isAnswered}
+                  className={`${btnPrimary} w-full sm:w-auto`}
+                >
+                  {isLast ? 'See results' : 'Next question'}
+                </button>
+              </div>
+            </section>
           </div>
-        </div>
-
-        {/* Question progress dots */}
-        <div className="mt-4 flex gap-1" aria-label="Quiz progress">
-          {questions.map((_, i) => {
-            const past = answers[i];
-            let bar = 'bg-zinc-800';
-            if (past !== undefined) {
-              bar =
-                past.selected === questions[i].answer
-                  ? 'bg-emerald-500/80'
-                  : past.selected === null
-                    ? 'bg-amber-500/80'
-                    : 'bg-red-500/80';
-            } else if (i === currentIdx) {
-              bar = 'bg-zinc-300';
-            }
-            return <span key={i} className={`h-1 flex-1 rounded-full ${bar}`} />;
-          })}
-        </div>
-      </main>
-    </div>
+        </main>
+      </div>
+    </Shell>
   );
 }
 
