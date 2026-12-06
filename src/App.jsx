@@ -38,6 +38,69 @@ const css = `
 }
 `;
 
+function renderQuestionText(text) {
+  if (!text || !text.includes('`')) return text;
+  return text.split(/(`[^`]+`)/g).map((part, idx) =>
+    part.startsWith('`') && part.endsWith('`') ? (
+      <code
+        key={idx}
+        className="qz-mono mx-0.5 rounded-md border border-white/10 bg-white/[0.07] px-1.5 py-0.5 text-[0.88em] font-medium text-indigo-200"
+      >
+        {part.slice(1, -1)}
+      </code>
+    ) : (
+      part
+    )
+  );
+}
+
+function CodeBlock({ code, label, compact = false }) {
+  if (!code || !code.trim()) return null;
+  const lines = code.replace(/\n$/, '').split('\n');
+
+  return (
+    <div
+      className={`overflow-hidden rounded-2xl border border-white/10 bg-[#0b0d17]/90 shadow-inner ${
+        compact ? 'mt-3' : 'mt-4'
+      }`}
+    >
+      {!compact && (
+        <div className="flex items-center justify-between border-b border-white/[0.08] bg-white/[0.03] px-3.5 py-2">
+          <div className="flex items-center gap-1.5" aria-hidden="true">
+            <span className="h-2.5 w-2.5 rounded-full bg-rose-400/60" />
+            <span className="h-2.5 w-2.5 rounded-full bg-amber-400/60" />
+            <span className="h-2.5 w-2.5 rounded-full bg-emerald-400/60" />
+          </div>
+          <span className="qz-mono text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
+            {label || 'Code'}
+          </span>
+        </div>
+      )}
+
+      <pre
+        className={`qz-mono overflow-x-auto text-left text-indigo-100/95 ${
+          compact
+            ? 'px-3.5 py-2.5 text-xs leading-relaxed'
+            : 'px-4 py-3.5 text-xs leading-relaxed sm:text-sm sm:leading-6'
+        }`}
+      >
+        <code className="table w-full">
+          {lines.map((line, i) => (
+            <div key={i} className="table-row">
+              {!compact && (
+                <span className="table-cell select-none pr-4 text-right text-zinc-600">
+                  {i + 1}
+                </span>
+              )}
+              <span className="table-cell whitespace-pre">{line || ' '}</span>
+            </div>
+          ))}
+        </code>
+      </pre>
+    </div>
+  );
+}
+
 function Ring({ percent, color, trackColor = 'rgba(255,255,255,0.1)', size = 60, stroke = 5, children }) {
   const r = (size - stroke) / 2;
   const c = 2 * Math.PI * r;
@@ -473,12 +536,14 @@ function App() {
                           <span className="qz-mono mr-2 text-xs text-zinc-500">
                             {String(i + 1).padStart(2, '0')}
                           </span>
-                          {q.question}
+                          {renderQuestionText(q.question)}
                         </p>
                         <span className={`shrink-0 rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${styleMap.pill}`}>
                           {styleMap.label}
                         </span>
                       </div>
+
+                      <CodeBlock code={q.code} label={q.category} compact />
 
                       <div className="mt-2.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-zinc-400 sm:text-sm">
                         {status === 'correct' ? (
@@ -661,9 +726,17 @@ function App() {
           )}
 
           <div className="p-5 sm:p-8">
+            {currentQuestion.category && (
+              <span className="mb-3 inline-flex items-center rounded-full border border-indigo-400/25 bg-indigo-500/10 px-3 py-0.5 text-[11px] font-semibold uppercase tracking-wider text-indigo-300">
+                {currentQuestion.category}
+              </span>
+            )}
+
             <h1 className="text-lg font-bold leading-snug tracking-tight text-white sm:text-2xl">
-              {currentQuestion.question}
+              {renderQuestionText(currentQuestion.question)}
             </h1>
+
+            <CodeBlock code={currentQuestion.code} label={currentQuestion.category} />
 
             {currentQuestion.image && (
               <div className="mt-5 flex justify-center overflow-hidden rounded-2xl border border-white/10 bg-black/30 p-3">
