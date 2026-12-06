@@ -1,200 +1,250 @@
-// Tip: If Fifo.png doesn't load after building for production,
-// import it like: import fifoImg from "../assets/Fifo.png";
-// and use `image: fifoImg` on question 15.
+
 
 const questions = [
   {
     id: 0,
-    category: "Level 1",
-    isWarmup: true,
-    question: "Are you guys ready for Quiz Level 1?",
-    code: "",
+    category: "JavaScript",
+    question: "What is the exact output order of this event loop snippet?",
+    code: `console.log("A");
+setTimeout(() => console.log("B"), 0);
+Promise.resolve()
+  .then(() => console.log("C"))
+  .then(() => console.log("D"));
+console.log("E");`,
     image: "",
-    options: ["Yes, let's crush it! 🚀", "Born ready! ⚡"],
-    answer: "Yes, let's crush it! 🚀",
-    timer: 20,
+    options: [
+      "A, E, C, D, B",
+      "A, E, B, C, D",
+      "A, C, D, E, B",
+      "A, E, C, B, D",
+    ],
+    answer: "A, E, C, D, B",
+    timer: 30,
   },
   {
     id: 1,
     category: "Arrays",
-    question: "Consider the following 3 × 3 array. What is the value of arr[1][2]?",
-    code: `let arr = [
-  [10, 20, 30],
-  [40, 50, 60],
-  [70, 80, 90]
-];`,
+    question: "What will be logged after mutating this 2D array?",
+    code: `const grid = Array(3).fill([0, 0]);
+grid[0][1] = 9;
+console.log(grid[2][1]);`,
     image: "",
-    options: ["20", "50", "60", "80"],
-    answer: "60",
-    timer: 20,
+    options: ["0", "9", "undefined", "TypeError"],
+    answer: "9",
+    timer: 25,
   },
   {
     id: 2,
     category: "JavaScript",
-    question: "What will be the output of the following JavaScript code?",
-    code: `console.log(typeof null);`,
+    question: "What do these two comparisons log to the console?",
+    code: `console.log([] == ![]);
+console.log([] === ![]);`,
     image: "",
-    options: ["null", "undefined", "object", "boolean"],
-    answer: "object",
-    timer: 15,
+    options: ["true, false", "false, false", "true, true", "false, true"],
+    answer: "true, false",
+    timer: 30,
   },
   {
     id: 3,
     category: "JavaScript",
-    question:
-      "Which array method creates a new array populated with the results of calling a provided function on every element?",
-    code: "",
+    question: "What will this snippet output when invoked with .call()?",
+    code: `const obj = {
+  val: 42,
+  getVal() {
+    return () => this.val;
+  },
+};
+const fn = obj.getVal();
+console.log(fn.call({ val: 99 }));`,
     image: "",
-    options: ["forEach()", "map()", "filter()", "reduce()"],
-    answer: "map()",
-    timer: 15,
+    options: ["99", "42", "undefined", "TypeError"],
+    answer: "42",
+    timer: 30,
   },
   {
     id: 4,
     category: "JavaScript",
-    question: "What is the output of this snippet?",
-    code: `const nums = [1, 2, 3, 4];
-const result = nums.filter(n => n % 2 === 0);
-console.log(result);`,
+    question: "What is the output of passing parseInt directly to map()?",
+    code: `console.log(["10", "10", "10"].map(parseInt));`,
     image: "",
-    options: ["[1, 3]", "[2, 4]", "[true, false, true, false]", "6"],
-    answer: "[2, 4]",
-    timer: 20,
+    options: [
+      "[10, 10, 10]",
+      "[10, NaN, 2]",
+      "[10, 1, 2]",
+      "[NaN, NaN, NaN]",
+    ],
+    answer: "[10, NaN, 2]",
+    timer: 30,
   },
   {
     id: 5,
     category: "React",
     question:
-      "In React, which hook is used to manage state inside a functional component?",
-    code: "",
+      "In React 18+, what will count be after handleClick executes once?",
+    code: `const [count, setCount] = useState(0);
+const handleClick = () => {
+  setCount(count + 1);
+  setCount((c) => c + 1);
+  setCount(count + 1);
+};`,
     image: "",
-    options: ["useEffect", "useContext", "useState", "useRef"],
-    answer: "useState",
-    timer: 15,
+    options: ["1", "2", "3", "0"],
+    answer: "1",
+    timer: 35,
   },
   {
     id: 6,
     category: "JavaScript",
-    question: "What does the following code log to the console?",
-    code: `let a = [1, 2, 3];
-let b = [...a, 4, 5];
-console.log(b.length);`,
+    question: "What happens when test() is called?",
+    code: `let a = 10;
+function test() {
+  console.log(a);
+  let a = 20;
+}
+test();`,
     image: "",
-    options: ["3", "4", "5", "undefined"],
-    answer: "5",
-    timer: 30,
+    options: ["10", "20", "undefined", "ReferenceError"],
+    answer: "ReferenceError",
+    timer: 25,
   },
   {
     id: 7,
     category: "Web APIs",
-    question:
-      "Which method is used to convert a JSON string into a JavaScript object?",
-    code: "",
+    question: "What string does JSON.stringify() return for this object?",
+    code: `const data = {
+  a: undefined,
+  b: NaN,
+  c: Infinity,
+  d: () => 1,
+};
+console.log(JSON.stringify(data));`,
     image: "",
     options: [
-      "JSON.stringify()",
-      "JSON.parse()",
-      "JSON.object()",
-      "JSON.convert()",
+      '{"b":null,"c":null}',
+      '{"a":null,"b":null,"c":null,"d":null}',
+      '{"b":"NaN","c":"Infinity"}',
+      "Throws TypeError",
     ],
-    answer: "JSON.parse()",
-    timer: 25,
+    answer: '{"b":null,"c":null}',
+    timer: 35,
   },
   {
     id: 8,
     category: "JavaScript",
-    question: "What will the following expression evaluate to?",
-    code: `"5" + 3`,
+    question: "What will be logged when using objects as property keys?",
+    code: `const a = {};
+const b = { key: "b" };
+const c = { key: "c" };
+a[b] = 123;
+a[c] = 456;
+console.log(a[b]);`,
     image: "",
-    options: ["8", '"53"', "NaN", "TypeError"],
-    answer: '"53"',
+    options: ["123", "456", "undefined", "TypeError"],
+    answer: "456",
     timer: 30,
   },
   {
     id: 9,
     category: "HTTP",
     question:
-      "Which HTTP status code indicates that a requested resource was not found?",
+      "Which HTTP status code indicates that a conditional request header (such as If-Match) failed, commonly used for optimistic locking?",
     code: "",
     image: "",
-    options: ["200", "301", "404", "500"],
-    answer: "404",
+    options: [
+      "409 Conflict",
+      "412 Precondition Failed",
+      "422 Unprocessable Content",
+      "428 Precondition Required",
+    ],
+    answer: "412 Precondition Failed",
     timer: 30,
   },
   {
     id: 10,
     category: "DSA",
     question:
-      "What is the time complexity of searching for an element in a balanced Binary Search Tree (BST)?",
+      "What is the time complexity of building a binary heap in-place from an unsorted array of n elements using Floyd's bottom-up heapify algorithm?",
     code: "",
     image: "",
-    options: ["O(1)", "O(log n)", "O(n)", "O(n log n)"],
-    answer: "O(log n)",
-    timer: 20,
+    options: ["O(log n)", "O(n)", "O(n log n)", "O(n²)"],
+    answer: "O(n)",
+    timer: 30,
   },
   {
     id: 11,
     category: "JavaScript",
-    question: "What is the output of this loop?",
-    code: `let sum = 0;
-for (let i = 1; i <= 4; i++) {
-  sum += i;
+    question: "What is the exact console output of this async/await snippet?",
+    code: `async function foo() {
+  console.log(1);
+  await Promise.resolve();
+  console.log(2);
 }
-console.log(sum);`,
+console.log(3);
+foo();
+console.log(4);`,
     image: "",
-    options: ["6", "10", "12", "4"],
-    answer: "10",
-    timer: 20,
+    options: ["3, 1, 2, 4", "3, 1, 4, 2", "1, 3, 4, 2", "3, 4, 1, 2"],
+    answer: "3, 1, 4, 2",
+    timer: 30,
   },
   {
     id: 12,
-    category: "JavaScript",
+    category: "React",
     question:
-      "Which keyword is used to declare a block-scoped variable in JavaScript whose value cannot be reassigned?",
+      "When a component re-renders due to a changed useEffect dependency, in what exact order do DOM paint, previous cleanup, and the new effect run?",
     code: "",
     image: "",
-    options: ["var", "let", "const", "static"],
-    answer: "const",
-    timer: 30,
+    options: [
+      "Cleanup → DOM paint → New effect",
+      "DOM paint → Cleanup → New effect",
+      "New effect → Cleanup → DOM paint",
+      "Cleanup → New effect → DOM paint",
+    ],
+    answer: "DOM paint → Cleanup → New effect",
+    timer: 35,
   },
   {
     id: 13,
     category: "CSS",
     question:
-      "Which CSS property is used to create a flexible box layout container?",
+      "A child with `position: relative; z-index: 9999;` sits inside a parent with `opacity: 0.99;`. Why can a positioned sibling of the parent with `z-index: 1;` render above the child?",
     code: "",
     image: "",
     options: [
-      "display: grid",
-      "display: flex",
-      "position: relative",
-      "float: left",
+      "opacity < 1 creates a new stacking context on the parent",
+      "z-index does not apply to position: relative elements",
+      "opacity disables z-index on all descendant elements",
+      "Browsers ignore z-index values above 999 inside translucent parents",
     ],
-    answer: "display: flex",
+    answer: "opacity < 1 creates a new stacking context on the parent",
     timer: 30,
   },
   {
     id: 14,
     category: "JavaScript",
-    question: "What will be logged?",
-    code: `const obj = { x: 10, y: 20 };
-const { x, y } = obj;
-console.log(x + y);`,
+    question: "What will destructuring with default values log here?",
+    code: `const { a = 1, b = 2, c = 3 } = { a: undefined, b: null };
+console.log(a, b, c);`,
     image: "",
-    options: ["10", "20", "30", "undefined"],
-    answer: "30",
-    timer: 30,
+    options: ["1 2 3", "undefined null 3", "1 null 3", "undefined 2 3"],
+    answer: "1 null 3",
+    timer: 25,
   },
   {
     id: 15,
     category: "DSA",
     question:
-      "Which data structure follows the First-In, First-Out (FIFO) principle?",
+      "When implementing a FIFO Queue using two Stacks, what is the amortized time complexity of dequeue and the worst-case time complexity of a single dequeue?",
     code: "",
-    image: "src/assets/Fifo.png",
-    options: ["Stack", "Queue", "Tree", "Graph"],
-    answer: "Queue",
-    timer: 30,
+    image: "",
+    options: [
+      "Amortized O(1), Worst-case O(n)",
+      "Amortized O(log n), Worst-case O(n)",
+      "Amortized O(1), Worst-case O(1)",
+      "Amortized O(n), Worst-case O(n²)",
+    ],
+    answer: "Amortized O(1), Worst-case O(n)",
+    timer: 35,
   },
 ];
 
